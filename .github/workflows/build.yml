@@ -37,10 +37,12 @@ jobs:
           KEYSTORE_FILE="${{ github.workspace }}/my-upload-key.jks"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
             echo "Using repository signing keystore from GitHub Secrets."
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
 
-            # Detect existing alias and rename it to 'upload' if needed to match build.gradle.kts
-            CURRENT_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD" | grep -m 1 "Alias name:" | awk '{print $3}')
+            # Extract the alias cleanly from the PKCS12/JKS keystore
+            CURRENT_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p' | head -n 1)
+            echo "Detected alias: '$CURRENT_ALIAS'"
+
             if [ -n "$CURRENT_ALIAS" ] && [ "$CURRENT_ALIAS" != "upload" ]; then
               echo "Renaming keystore alias from '$CURRENT_ALIAS' to 'upload'..."
               keytool -changealias \
@@ -50,6 +52,9 @@ jobs:
                 -storepass "$SECRET_STORE_PASSWORD" \
                 -keypass "$SECRET_KEY_PASSWORD"
             fi
+
+            # Verify the 'upload' alias exists before starting Gradle
+            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD"
 
             echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
@@ -78,7 +83,7 @@ jobs:
           GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_BASE64" ]; then
-            echo "$GOOGLE_SERVICES_BASE64" | base64 --decode > app/google-services.json
+            echo "$GOOGLE_SERVICES_BASE64" | tr -d '\n\r ' | base64 --decode > app/google-services.json
           fi
 
       - name: Ensure .env exists for Secrets Gradle Plugin
