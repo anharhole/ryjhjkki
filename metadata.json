@@ -1,0 +1,6 @@
+{
+  "name": "MALLU Local",
+  "description": "Kerala's Premier Local Services Marketplace & Assistance",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
