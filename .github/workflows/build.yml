@@ -33,16 +33,27 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.BASE_64 }}
           SECRET_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          SECRET_ALIAS: ${{ secrets.ALIAS }}
         run: |
           KEYSTORE_FILE="${{ github.workspace }}/my-upload-key.jks"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
             echo "Using repository signing keystore from GitHub Secrets."
             echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+
+            # Detect existing alias and rename it to 'upload' if needed to match build.gradle.kts
+            CURRENT_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD" | grep -m 1 "Alias name:" | awk '{print $3}')
+            if [ -n "$CURRENT_ALIAS" ] && [ "$CURRENT_ALIAS" != "upload" ]; then
+              echo "Renaming keystore alias from '$CURRENT_ALIAS' to 'upload'..."
+              keytool -changealias \
+                -keystore "$KEYSTORE_FILE" \
+                -alias "$CURRENT_ALIAS" \
+                -destalias "upload" \
+                -storepass "$SECRET_STORE_PASSWORD" \
+                -keypass "$SECRET_KEY_PASSWORD"
+            fi
+
             echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "ALIAS=${SECRET_ALIAS:-upload}" >> "$GITHUB_ENV"
           else
             echo "GitHub signing secrets not configured; generating a temporary keystore."
             GENERATED_PASS="$(openssl rand -hex 16)"
@@ -60,7 +71,6 @@ jobs:
             echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$GENERATED_PASS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$GENERATED_PASS" >> "$GITHUB_ENV"
-            echo "ALIAS=upload" >> "$GITHUB_ENV"
           fi
 
       - name: Decode google-services.json (if secret exists)
