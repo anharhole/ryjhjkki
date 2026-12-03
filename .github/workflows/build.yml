@@ -41,28 +41,52 @@ jobs:
             echo "Using repository signing keystore from GitHub Secrets."
             echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$RAW_KEYSTORE"
 
-            # Find the exact alias inside the decoded keystore
-            SRC_ALIAS=$(keytool -list -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD" | grep "PrivateKeyEntry" | cut -d',' -f1 | head -n 1)
-            echo "Detected source alias: '$SRC_ALIAS'"
-
-            if [ -z "$SRC_ALIAS" ]; then
-              echo "ERROR: Could not read alias from keystore. Check that KEY_STORE_PASSWORD matches your keystore."
-              keytool -list -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD"
+            # Verify password and list entries
+            if ! keytool -list -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD" >/dev/null 2>&1; then
+              echo "ERROR: Could not open keystore. Check that KEY_STORE_PASSWORD matches your keystore."
               exit 1
             fi
 
-            # Import the key into a clean keystore with the exact 'upload' alias required by build.gradle.kts
-            keytool -importkeystore \
-              -noprompt \
-              -srckeystore "$RAW_KEYSTORE" \
-              -srcstorepass "$SECRET_STORE_PASSWORD" \
-              -srcalias "$SRC_ALIAS" \
-              -srckeypass "$SECRET_KEY_PASSWORD" \
-              -destkeystore "$KEYSTORE_FILE" \
-              -deststoretype JKS \
-              -deststorepass "$SECRET_STORE_PASSWORD" \
-              -destalias "upload" \
-              -destkeypass "$SECRET_KEY_PASSWORD"
+            # Extract alias if present; allow blank alias when a PrivateKeyEntry exists
+            SRC_ALIAS=$(keytool -list -v -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD" \
+              | awk -F': ' '/^Alias name:/ {alias=$2} /^Entry type: PrivateKeyEntry/ {print alias; exit}')
+            echo "Detected source alias: '$SRC_ALIAS'"
+
+            if [ -n "$SRC_ALIAS" ]; then
+              keytool -importkeystore \
+                -noprompt \
+                -srckeystore "$RAW_KEYSTORE" \
+                -srcstorepass "$SECRET_STORE_PASSWORD" \
+                -srcalias "$SRC_ALIAS" \
+                -srckeypass "$SECRET_KEY_PASSWORD" \
+                -destkeystore "$KEYSTORE_FILE" \
+                -deststoretype JKS \
+                -deststorepass "$SECRET_STORE_PASSWORD" \
+                -destalias "upload" \
+                -destkeypass "$SECRET_KEY_PASSWORD"
+            else
+              # Fallback for keystores created with an empty/blank alias
+              keytool -importkeystore \
+                -noprompt \
+                -srckeystore "$RAW_KEYSTORE" \
+                -srcstorepass "$SECRET_STORE_PASSWORD" \
+                -srckeypass "$SECRET_KEY_PASSWORD" \
+                -destkeystore "$KEYSTORE_FILE" \
+                -deststoretype JKS \
+                -deststorepass "$SECRET_STORE_PASSWORD" \
+                -destkeypass "$SECRET_KEY_PASSWORD"
+
+              EXISTING_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD" \
+                | awk -F': ' '/^Alias name:/ {print $2; exit}')
+              if [ "$EXISTING_ALIAS" != "upload" ]; then
+                keytool -changealias \
+                  -noprompt \
+                  -keystore "$KEYSTORE_FILE" \
+                  -storepass "$SECRET_STORE_PASSWORD" \
+                  -alias "$EXISTING_ALIAS" \
+                  -destalias "upload"
+              fi
+            fi
 
             rm -f "$RAW_KEYSTORE"
 
