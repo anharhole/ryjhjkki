@@ -35,26 +35,36 @@ jobs:
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           KEYSTORE_FILE="${{ github.workspace }}/my-upload-key.jks"
+          RAW_KEYSTORE="${{ github.workspace }}/raw-keystore.p12"
+
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
             echo "Using repository signing keystore from GitHub Secrets."
-            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KEYSTORE_FILE"
+            echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$RAW_KEYSTORE"
 
-            # Extract the alias cleanly from the PKCS12/JKS keystore
-            CURRENT_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p' | head -n 1)
-            echo "Detected alias: '$CURRENT_ALIAS'"
+            # Find the exact alias inside the decoded keystore
+            SRC_ALIAS=$(keytool -list -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD" | grep "PrivateKeyEntry" | cut -d',' -f1 | head -n 1)
+            echo "Detected source alias: '$SRC_ALIAS'"
 
-            if [ -n "$CURRENT_ALIAS" ] && [ "$CURRENT_ALIAS" != "upload" ]; then
-              echo "Renaming keystore alias from '$CURRENT_ALIAS' to 'upload'..."
-              keytool -changealias \
-                -keystore "$KEYSTORE_FILE" \
-                -alias "$CURRENT_ALIAS" \
-                -destalias "upload" \
-                -storepass "$SECRET_STORE_PASSWORD" \
-                -keypass "$SECRET_KEY_PASSWORD"
+            if [ -z "$SRC_ALIAS" ]; then
+              echo "ERROR: Could not read alias from keystore. Check that KEY_STORE_PASSWORD matches your keystore."
+              keytool -list -keystore "$RAW_KEYSTORE" -storepass "$SECRET_STORE_PASSWORD"
+              exit 1
             fi
 
-            # Verify the 'upload' alias exists before starting Gradle
-            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$SECRET_STORE_PASSWORD"
+            # Import the key into a clean keystore with the exact 'upload' alias required by build.gradle.kts
+            keytool -importkeystore \
+              -noprompt \
+              -srckeystore "$RAW_KEYSTORE" \
+              -srcstorepass "$SECRET_STORE_PASSWORD" \
+              -srcalias "$SRC_ALIAS" \
+              -srckeypass "$SECRET_KEY_PASSWORD" \
+              -destkeystore "$KEYSTORE_FILE" \
+              -deststoretype JKS \
+              -deststorepass "$SECRET_STORE_PASSWORD" \
+              -destalias "upload" \
+              -destkeypass "$SECRET_KEY_PASSWORD"
+
+            rm -f "$RAW_KEYSTORE"
 
             echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
