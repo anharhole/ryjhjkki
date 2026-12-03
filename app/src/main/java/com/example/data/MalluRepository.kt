@@ -4,13 +4,17 @@ import com.example.model.Provider
 import com.example.model.ServiceCategory
 
 object MalluRepository {
+    // Eight core service categories; existing provider category IDs are retained so provider
+    // profiles and category filtering continue to work with the current data.
     val categories = listOf(
-        ServiceCategory("home_maint", "Home Maintenance", "Plumbing, electrical & wiring", "Build", 42),
-        ServiceCategory("beauty", "Beauty & Salon", "Bridal makeup, styling & grooming", "Face", 28),
-        ServiceCategory("transport", "Taxi & Transport", "Local cabs, auto & vehicle rental", "DirectionsCar", 35),
-        ServiceCategory("cleaning", "Cleaning", "Deep cleaning & water tank service", "CleaningServices", 30),
-        ServiceCategory("food_events", "Catering & Events", "Traditional Sadhya & event crew", "Restaurant", 24),
-        ServiceCategory("kerala_special", "Kerala Special", "Coconut tree climbing & well cleaning", "Eco", 45)
+        ServiceCategory("appliance_repair", "Appliance Repair", "AC, fridge, washing machine & electronics", "Build", 0),
+        ServiceCategory("daily_needs", "Daily Needs", "Tiffin delivery, groceries & everyday help", "ShoppingBasket", 0),
+        ServiceCategory("home_maint", "Home Services", "Plumbing, electrical, coconut climbing & well cleaning", "HomeRepairService", 42),
+        ServiceCategory("beauty", "Beauty & Grooming", "Bridal makeup, styling & grooming", "Face", 28),
+        ServiceCategory("construction", "Construction", "Masonry, painting & renovation", "Construction", 0),
+        ServiceCategory("food_events", "Event Services", "Traditional Sadhya, tiffin & event crew", "Restaurant", 24),
+        ServiceCategory("transport", "Rental Vehicles", "Local cabs, autos & vehicle rental", "DirectionsCar", 35),
+        ServiceCategory("education", "Education & Tuition", "Local tutors, coaching & learning support", "School", 0)
     )
 
     val initialProviders = listOf(

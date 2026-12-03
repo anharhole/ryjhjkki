@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -20,9 +21,7 @@ import com.example.data.MalluAppViewModel
 import com.example.data.MalluRepository
 import com.example.ui.components.SplashLoadingScreen
 import com.example.ui.screens.*
-import com.example.ui.theme.LightBackground
-import com.example.ui.theme.MainPurple
-import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,11 +30,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MyApplicationTheme {
                 var isLoading by remember { mutableStateOf(true) }
-
                 if (isLoading) {
-                    SplashLoadingScreen {
-                        isLoading = false
-                    }
+                    SplashLoadingScreen { isLoading = false }
                 } else {
                     MalluMainApp()
                 }
@@ -50,52 +46,59 @@ fun MalluMainApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: "home"
-
     val showBottomBar = currentRoute in listOf("home", "explore", "bookings", "nearby", "profile")
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = LightBackground,
+        containerColor = MidnightDeep,
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
-                    containerColor = LightBackground,
-                    tonalElevation = 8.dp
+                    containerColor = MidnightDeep,
+                    contentColor = Color.White,
+                    tonalElevation = 0.dp
                 ) {
+                    val navColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = ElectricLavender,
+                        selectedTextColor = ElectricLavender,
+                        unselectedIconColor = SecondaryText,
+                        unselectedTextColor = SecondaryText,
+                        indicatorColor = MainPurple.copy(alpha = 0.20f)
+                    )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
                         label = { Text("Home") },
                         selected = currentRoute == "home",
-                        onClick = { navController.navigate("home") { popUpTo("home") { saveState = true } ; launchSingleTop = true; restoreState = true } },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = MainPurple, indicatorColor = MainPurple.copy(alpha = 0.15f))
+                        onClick = { navController.navigate("home") { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Explore, contentDescription = "Explore") },
                         label = { Text("Explore") },
                         selected = currentRoute == "explore",
-                        onClick = { navController.navigate("explore") { popUpTo("home") { saveState = true } ; launchSingleTop = true; restoreState = true } },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = MainPurple, indicatorColor = MainPurple.copy(alpha = 0.15f))
+                        onClick = { navController.navigate("explore") { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.EventNote, contentDescription = "Bookings") },
                         label = { Text("Bookings") },
                         selected = currentRoute == "bookings",
-                        onClick = { navController.navigate("bookings") { popUpTo("home") { saveState = true } ; launchSingleTop = true; restoreState = true } },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = MainPurple, indicatorColor = MainPurple.copy(alpha = 0.15f))
+                        onClick = { navController.navigate("bookings") { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.NearMe, contentDescription = "Nearby") },
                         label = { Text("Nearby") },
                         selected = currentRoute == "nearby",
-                        onClick = { navController.navigate("nearby") { popUpTo("home") { saveState = true } ; launchSingleTop = true; restoreState = true } },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = MainPurple, indicatorColor = MainPurple.copy(alpha = 0.15f))
+                        onClick = { navController.navigate("nearby") { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
                         label = { Text("Profile") },
                         selected = currentRoute == "profile",
-                        onClick = { navController.navigate("profile") { popUpTo("home") { saveState = true } ; launchSingleTop = true; restoreState = true } },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = MainPurple, indicatorColor = MainPurple.copy(alpha = 0.15f))
+                        onClick = { navController.navigate("profile") { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } },
+                        colors = navColors
                     )
                 }
             }
@@ -118,19 +121,11 @@ fun MalluMainApp() {
                 )
             }
             composable("explore") {
-                ExploreScreen(
-                    viewModel = viewModel,
-                    onProviderClick = { provider -> navController.navigate("provider_detail/${provider.id}") }
-                )
+                ExploreScreen(viewModel = viewModel, onProviderClick = { provider -> navController.navigate("provider_detail/${provider.id}") })
             }
-            composable("bookings") {
-                BookingsScreen(viewModel = viewModel)
-            }
+            composable("bookings") { BookingsScreen(viewModel = viewModel) }
             composable("nearby") {
-                NearbyScreen(
-                    viewModel = viewModel,
-                    onProviderClick = { provider -> navController.navigate("provider_detail/${provider.id}") }
-                )
+                NearbyScreen(viewModel = viewModel, onProviderClick = { provider -> navController.navigate("provider_detail/${provider.id}") })
             }
             composable("profile") {
                 ProfileScreen(
@@ -140,23 +135,9 @@ fun MalluMainApp() {
                     onNavigateSettings = { navController.navigate("settings") }
                 )
             }
-            composable("coco") {
-                CocoAiScreen(
-                    viewModel = viewModel,
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable("emergency") {
-                EmergencyScreen(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable("become_provider") {
-                BecomeProviderScreen(
-                    viewModel = viewModel,
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
+            composable("coco") { CocoAiScreen(viewModel = viewModel, onBackClick = { navController.popBackStack() }) }
+            composable("emergency") { EmergencyScreen(onBackClick = { navController.popBackStack() }) }
+            composable("become_provider") { BecomeProviderScreen(viewModel = viewModel, onBackClick = { navController.popBackStack() }) }
             composable("saved") {
                 SavedProvidersScreen(
                     viewModel = viewModel,
@@ -164,12 +145,7 @@ fun MalluMainApp() {
                     onProviderClick = { provider -> navController.navigate("provider_detail/${provider.id}") }
                 )
             }
-            composable("settings") {
-                SettingsScreen(
-                    viewModel = viewModel,
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
+            composable("settings") { SettingsScreen(viewModel = viewModel, onBackClick = { navController.popBackStack() }) }
             composable(
                 route = "provider_detail/{providerId}",
                 arguments = listOf(navArgument("providerId") { type = NavType.StringType })
@@ -194,11 +170,7 @@ fun MalluMainApp() {
                     provider = provider,
                     viewModel = viewModel,
                     onBackClick = { navController.popBackStack() },
-                    onBookingSuccess = {
-                        navController.navigate("bookings") {
-                            popUpTo("home")
-                        }
-                    }
+                    onBookingSuccess = { navController.navigate("bookings") { popUpTo("home") } }
                 )
             }
         }
