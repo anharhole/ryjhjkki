@@ -13,11 +13,11 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.mallulocal.pxmz"
+    applicationId = "anhar.is.gay.and.kundan.pfoof.is.anharhole"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 69696969
+    versionName = "anhar.is.gay.and.kundan.pfoof.is.anharhole"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
